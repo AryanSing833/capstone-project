@@ -1,60 +1,161 @@
-# RMPS Cyclone Intensity Research Project
+<div align="center">
+  <h1>🌪️ RMPS</h1>
+  <p><strong>Reliability-Aware Multimodal System for Tropical Cyclone Intensity Prediction</strong></p>
+  <p>A research prototype exploring how satellite channels with different quality and availability can be fused for cyclone intensity estimation.</p>
+  <p>
+    <img src="https://img.shields.io/badge/Project-Research%20Prototype-176B87" alt="Research prototype">
+    <img src="https://img.shields.io/badge/Domain-Tropical%20Cyclones-1F6FEB" alt="Tropical cyclones">
+    <img src="https://img.shields.io/badge/Framework-PyTorch-EE4C2C?logo=pytorch&logoColor=white" alt="PyTorch">
+  </p>
+</div>
 
-This repository contains the implementation and experimental record for a reliability-aware multimodal system (RMPS) for tropical-cyclone intensity prediction. It supports the project patent work and the current research paper. The paper is still marked semi-finished; it records the implementation and results available here and describes important limitations.
+---
 
-## Start here
+## ✨ Project at a glance
 
-- Research paper source and exports: [`docs/research_paper/`](docs/research_paper/)
-- Patent implementation plan and technical notes: [`docs/PATENT_IMPLEMENTATION_PLAN.md`](docs/PATENT_IMPLEMENTATION_PLAN.md), [`docs/RMPS_IMPLEMENTATION_NOTES.md`](docs/RMPS_IMPLEMENTATION_NOTES.md)
-- Detailed implementation record: [`docs/RMPS_COMPLETE_TECHNICAL_DOCUMENTATION.md`](docs/RMPS_COMPLETE_TECHNICAL_DOCUMENTATION.md)
-- Data provenance and preparation: [`docs/DATASET_PROVENANCE_TCIR.md`](docs/DATASET_PROVENANCE_TCIR.md), [`docs/FINAL_DATA_PREPARATION_REPORT.md`](docs/FINAL_DATA_PREPARATION_REPORT.md), and the other reports in `docs/`
-- RMPS source: [`src/rmps/`](src/rmps/)
-- Experiment configurations: [`configs/`](configs/)
-- Tests: [`tests/`](tests/)
+RMPS processes time-ordered satellite imagery with separate modality encoders,
+estimates quality and reliability, and fuses the resulting features before
+temporal prediction. The repository includes the model, preprocessing and
+validation code, experiment reports, a research-paper draft, and two RMPS
+visualization/inference interfaces.
 
-The patent application is a separate document in the project root. It is kept locally and excluded from Git by `.gitignore`; patent-related technical reports remain in the project.
+> **Research prototype only.** This project is not an operational forecasting
+> system. The paper is still a draft, and the available data covers only part
+> of the broader patent proposal.
 
-## Main workflow
+### What the prototype explores
 
-1. Prepare the storm-disjoint North Indian Ocean (NIO) dataset using `src/preprocessing/prepare_nio_tcir.py`. The default output is under `data/processed/nio_tcir/`; the preparation report is written under `outputs/inspection/nio_tcir/`.
-2. Train/evaluate an RMPS configuration with `src/rmps/train.py`. For example:
+- **Four image channels:** infrared (IR), water vapour (WV), visible (VIS), and
+  a passive-microwave-derived rain-rate product (PMW).
+- **Reliability-aware fusion:** modality-specific quality, cross-modal
+  consistency, reliability estimates, and normalized fusion weights.
+- **Temporal modeling:** an eight-frame sequence processed by a GRU.
+- **Robustness experiments:** controlled single-modality degradation and
+  evaluation on a storm-disjoint chronological North Indian Ocean (NIO) split.
+- **Prediction heads:** current and +24-hour maximum wind speed, rapid
+  intensification (RI) probability, and uncertainty estimates.
 
-   ```powershell
-   python -m src.rmps.train --config configs/rmps_default.yaml --out outputs/models/rmps/nio_chrono_v1 --device cuda
-   ```
+## 📊 Experiment snapshot
 
-   Select `configs/rmps_densenet121.yaml` or `configs/rmps_densenet121_v2.yaml` for the DenseNet Stage A variants. Training writes metrics, predictions, histories, and a checkpoint into the selected output directory. Use `--device cpu` when CUDA is unavailable.
-3. Review the saved run metrics and predictions alongside the provenance, reliability, and limitation reports before interpreting results. The recorded runs are evidence for this fixed dataset split; they are not operational forecasts or independent reproductions.
+`nio_chrono_v1` was evaluated on **434 frames from 10 held-out storms
+(2015–2016)**. These figures apply to that run and split—not to all RMPS
+variants or future storms.
 
-The default training config expects these local files:
+| Test target | MAE | RMSE | R² | Interpretation |
+|---|---:|---:|---:|---|
+| Current intensity | 12.03 kt | 19.39 kt | 0.384 | Better MAE than the run's climatological reference (16.66 kt) |
+| Intensity at +24 h | 17.05 kt | 27.01 kt | −0.052 | **No validated skill on this test split** |
 
-- `data/processed/nio_tcir/nio_tcir_128.h5`
-- `data/processed/nio_tcir/nio_tcir_labels.csv`
-- `outputs/inspection/nio_tcir/nio_tcir_preparation_report.json`
+The full [experiment summary](docs/NIO_EXPERIMENT_RESULTS.md) and
+[validation report](outputs/analysis/nio_chrono_v1/validation_report.md)
+include breakdowns and caveats. Reliability scores do not yet demonstrate
+formal calibration, and adaptive down-weighting is inconsistent.
 
-The raw TCIR and IBTrACS inputs needed to prepare them are not included in Git. Follow the provenance reports to locate the documented sources and reproduce the preparation. Do not replace a source dataset without recording its version and checksum.
+## 🧠 Model flow
 
-## What the implementation currently covers
-
-The trained image model uses four TCIR channels (IR, WV, VIS, and PMW-derived rain rate), an eight-frame sequence, current and +24-hour maximum wind speed, and rapid-intensification probability. The current data does not provide the separate SST or atmospheric-environment inputs described in the broader patent proposal. The paper and technical reports document this and other implementation limits.
-
-## Repository layout
-
-```text
-configs/                 RMPS baseline and DenseNet experiment configs
-src/rmps/                RMPS model, training, losses, and inference export
-src/preprocessing/       Dataset preparation, validation, and provenance tools
-tests/                   Unit and pipeline tests
-docs/                    Patent alignment, dataset audits, and technical record
-docs/research_paper/     Paper source and current exports
-outputs/                 Saved metrics, predictions, analyses, and figures
-rmps_live/               Optional live inference demo
-dashboard_rmps/          Static RMPS experiment showcase
-dashboard/               Earlier tabular-model dashboard
+```mermaid
+flowchart LR
+    A["8 ordered frames<br/>IR · WV · VIS · PMW"] --> B["Independent<br/>modality encoders"]
+    B --> C["Quality +<br/>cross-modal consistency"]
+    C --> D["Reliability estimates"]
+    D --> E["Reliability-conditioned<br/>fusion"]
+    B -. "when a modality is missing" .-> F["Latent reconstruction"]
+    F --> E
+    E --> G["GRU temporal state"]
+    G --> H["Current / +24 h intensity<br/>RI probability · uncertainty"]
 ```
 
-The repository also contains an earlier IMD/IBTrACS tabular baseline. It is separate from the RMPS image-model pipeline and is retained as related project context; its workflow is documented in the source modules and existing reports.
+## 🚧 Scope and limitations
 
-## Git and local data
+- The trained dataset contains four channels; SST and atmospheric/environmental
+  fields in the broader proposal are not present.
+- PMW is a **rain-rate product**, not raw microwave brightness-temperature
+  imagery. VIS is a satellite observation, not an environmental field.
+- Test coverage is limited to 10 storms, including only two RI storms. RI
+  conclusions are therefore not statistically strong.
+- The +24-hour intensity result has no validated skill on the reported test
+  split.
+- Reliability response to synthetic corruption does not establish real-world
+  sensor-fault calibration.
 
-`.gitignore` excludes generated caches, local settings, raw and processed datasets, trained model files, and generated outputs. It allows only selected reviewed Markdown experiment reports under `outputs/analysis/` into Git; generated metrics, predictions, logs, model weights, and figures remain local. The patent application document is also excluded. No project data or model artifacts are deleted by this policy.
+Read the [patent-alignment audit](outputs/analysis/nio_chrono_v1/experiment03_magnitude_sweep/FINAL_PATENT_ALIGNMENT_AUDIT.md)
+and [paper draft](docs/research_paper/RMPS_SEMI_FINISHED_RESEARCH_PAPER.md)
+before interpreting or presenting results.
+
+## 🚀 Getting started
+
+### Requirements
+
+Use Python and install dependencies for the component you plan to run. The
+root `requirements.txt` supports the historical tabular workflow. RMPS
+training and live inference also require PyTorch, torchvision, h5py, and the
+packages listed in [`rmps_live/requirements.txt`](rmps_live/requirements.txt).
+Choose a PyTorch build compatible with your hardware.
+
+### Prepare data and train
+
+The raw datasets are not stored in this repository. Follow the
+[data-preparation report](docs/FINAL_DATA_PREPARATION_REPORT.md) and
+[provenance notes](docs/DATASET_PROVENANCE_TCIR.md) before preparing the
+storm-disjoint NIO dataset.
+
+The default training configuration expects:
+
+```text
+data/processed/nio_tcir/nio_tcir_128.h5
+data/processed/nio_tcir/nio_tcir_labels.csv
+outputs/inspection/nio_tcir/nio_tcir_preparation_report.json
+```
+
+Train the default RMPS configuration:
+
+```powershell
+python -m src.rmps.train --config configs/rmps_default.yaml --out outputs/models/rmps/my_run --device cuda
+```
+
+For CPU-only execution, replace `cuda` with `cpu`. DenseNet Stage A
+configurations are available in `configs/rmps_densenet121.yaml` and
+`configs/rmps_densenet121_v2.yaml`. Checkpoints and generated run products are
+written under `outputs/` and are intentionally excluded from Git.
+
+### Run tests
+
+```powershell
+python -m pytest -q
+```
+
+### Explore the RMPS interfaces
+
+**Static experiment showcase** (uses the checked-in presentation snapshot):
+
+```powershell
+cd dashboard_rmps
+python -m http.server 8000
+```
+
+Open `http://localhost:8000`.
+
+**Live inference app** requires local datasets and trained model artifacts;
+see [`rmps_live/UPLOAD_FORMAT.md`](rmps_live/UPLOAD_FORMAT.md).
+
+## 🗂️ Repository map
+
+| Path | Contents |
+|---|---|
+| [`src/rmps/`](src/rmps/) | Model, training, losses, degradation, and export |
+| [`src/preprocessing/`](src/preprocessing/) | Dataset preparation, inspection, and validation |
+| [`configs/`](configs/) | Baseline and DenseNet experiment configurations |
+| [`tests/`](tests/) | Model, preprocessing, and pipeline tests |
+| [`docs/`](docs/) | Technical notes, dataset audits, and experiment summaries |
+| [`docs/research_paper/`](docs/research_paper/) | Editable Markdown draft and exported paper copies |
+| [`dashboard_rmps/`](dashboard_rmps/) | Static RMPS results showcase |
+| [`rmps_live/`](rmps_live/) | Flask/PyTorch inference interface |
+| [`dashboard/`](dashboard/) | Earlier tabular-model dashboard retained as project context |
+
+## 🔒 Data and patent-document policy
+
+Raw and processed datasets, model checkpoints, generated metrics, and
+intermediate outputs stay local and are excluded by `.gitignore`. Only selected
+reviewed Markdown analysis reports are versioned under `outputs/analysis/`.
+The separate `Patent Application.docx` is also kept locally and excluded;
+patent-related technical reports in this repository remain versioned.

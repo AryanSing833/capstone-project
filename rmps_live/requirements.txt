@@ -1,0 +1,9 @@
+flask>=3.0
+torch
+torchvision
+numpy
+h5py
+pandas
+pyyaml
+joblib
+scikit-learn

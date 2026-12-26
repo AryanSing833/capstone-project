@@ -1,0 +1,64 @@
+# Python and test caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local environments and editor state
+.venv/
+venv/
+env/
+.claude/
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+
+# Logs and transient run traces
+*.log
+*.err
+
+# Large source datasets and derived tensors stay local; see docs/*PROVENANCE*.
+/data/
+/Patent Application.docx
+*.h5
+*.hdf5
+*.npy
+*.npz
+*.tar.gz
+*.tgz
+*.xlsx
+/ibtracs.NI.list.v04r01.csv
+
+# Trained binary artifacts can be regenerated from configs and source.
+*.pt
+*.pth
+*.joblib
+*.onnx
+
+# Keep reviewed RMPS analysis reports; ignore generated run products.
+/outputs/*
+!/outputs/analysis/
+/outputs/analysis/*
+!/outputs/analysis/nio_chrono_v1/
+/outputs/analysis/nio_chrono_v1/*
+!/outputs/analysis/nio_chrono_v1/validation_report.md
+!/outputs/analysis/nio_chrono_v1/experiment02_reliability_audit/
+!/outputs/analysis/nio_chrono_v1/experiment03_magnitude_sweep/
+/outputs/analysis/nio_chrono_v1/experiment02_reliability_audit/*
+!/outputs/analysis/nio_chrono_v1/experiment02_reliability_audit/experiment02_report.md
+/outputs/analysis/nio_chrono_v1/experiment03_magnitude_sweep/*
+!/outputs/analysis/nio_chrono_v1/experiment03_magnitude_sweep/experiment03_design.md
+!/outputs/analysis/nio_chrono_v1/experiment03_magnitude_sweep/experiment03_report.md
+!/outputs/analysis/nio_chrono_v1/experiment03_magnitude_sweep/experiment03_source_audit.md
+!/outputs/analysis/nio_chrono_v1/experiment03_magnitude_sweep/FINAL_PATENT_ALIGNMENT_AUDIT.md
+!/outputs/analysis/nio_chrono_v1/experiment03_magnitude_sweep/IR_RELIABILITY_FUSION_CORRECTION_PROPOSAL.md
+!/outputs/analysis/nio_chrono_v1/experiment03_magnitude_sweep/IR_RELIABILITY_FUSION_ROOT_CAUSE_REPORT.md
+
+# Local hash manifests and superseded report backups
+/dashboard_rmps/_verification/
+/docs/.baseline_hashes_before_densenet_experiment.txt
+**/*ORIGINAL_BACKUP*
+**/*PRE_CORRECTION_BACKUP*

@@ -1,0 +1,24 @@
+:root { color-scheme: dark; font-family: Inter, Arial, sans-serif; background: #0d1117; color: #e6edf3; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #0d1117; }
+.layout { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
+.sidebar { padding: 28px 20px; background: #20232d; }
+.sidebar h2 { font-size: 16px; margin-top: 0; }
+label { display: block; color: #c9d1d9; font-size: 13px; margin: 16px 0 6px; }
+input, select, button { width: 100%; border: 1px solid #30363d; border-radius: 6px; padding: 10px; background: #161b22; color: #e6edf3; }
+button { margin-top: 20px; border: 0; background: #238636; cursor: pointer; font-weight: 700; }
+button:hover { background: #2ea043; }
+.content { max-width: 1250px; width: 100%; padding: 36px 5%; }
+h1 { margin: 0; font-size: 32px; } h2 { margin-top: 32px; }
+.subtitle, .muted { color: #8b949e; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px; }
+.card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; }
+.card span { color: #8b949e; display: block; font-size: 13px; } .card strong { display: block; font-size: 25px; margin-top: 10px; }
+.notice { margin-top: 18px; padding: 14px; border-radius: 7px; color: #79c0ff; background: #102a43; }
+.map { height: 360px; border-radius: 8px; margin-top: 14px; overflow: hidden; }
+.legend { display: flex; gap: 24px; margin-top: 10px; color: #8b949e; font-size: 13px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }.initial { background: #2f81f7; }.predicted { background: #f85149; }
+.error { margin-top: 16px; padding: 12px; border-radius: 6px; background: #490202; color: #ff7b72; }.hidden { display: none; }
+pre { white-space: pre-wrap; background: #161b22; padding: 16px; border-radius: 8px; overflow: auto; }
+table { width: 100%; margin-top: 12px; border-collapse: collapse; background: #161b22; } th, td { padding: 9px; text-align: left; border-bottom: 1px solid #30363d; }
+@media (max-width: 800px) { .layout { grid-template-columns: 1fr; }.cards { grid-template-columns: 1fr; }.content { padding: 24px; } }

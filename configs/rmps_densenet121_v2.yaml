@@ -1,0 +1,113 @@
+# RMPS DenseNet-121 encoder configuration (Experiment 4b / v2, lambda_latent ablation, 2026-12-06).
+# Cloned from configs/rmps_densenet121.yaml (Experiment 4 / v1, Stage A, 2026-12-05). The only functional
+# change from that file is loss.lambda_latent: 1.0 -> 0.05, to address the Stage A diagnosis finding that
+# term_latent dominated total training loss by ~2 orders of magnitude over the other five loss terms.
+# Independent of configs/rmps_default.yaml, which is NOT modified by this experiment and still
+# builds the original small_cnn architecture (see tests/test_rmps_densenet.py).
+# Every field is tagged in the registry: python -m src.rmps.config --config configs/rmps_densenet121_v2.yaml
+# Kinds: patent | patent_optional | choice | decision | interpretation | data_limitation | path.
+# 'choice' and 'decision' values are NOT specified by Patent.pdf. Do not read them as patent requirements.
+#
+# Only the model.encoder* fields differ from the default. Everything downstream of the encoder
+# (quality, consistency, reliability, fusion, reconstruction, temporal, heads, loss, degradation,
+# pseudo-labels) is unchanged -- same values as configs/rmps_default.yaml -- per the brief's
+# "preserve the original RMPS architecture downstream of the modality encoders" requirement.
+#
+# model.densenet_stage: 'A' here (frozen backbone + trainable 1024->64 projection). Stage B
+# (partial fine-tuning of denseblock4) is NOT started by this file or by any script in this
+# experiment; it is implemented and tested, and selected only by explicitly overriding
+# model.densenet_stage=B (e.g. via train.py --set model.densenet_stage=B), per the brief's
+# "do not automatically start Stage B training".
+data:
+  h5_path: data/processed/nio_tcir/nio_tcir_128.h5
+  labels_csv: data/processed/nio_tcir/nio_tcir_labels.csv
+  prep_report: outputs/inspection/nio_tcir/nio_tcir_preparation_report.json
+  seq_len: 8
+  stride: 1
+  max_gap_hours: 3.0
+  horizons_hours:
+  - 24
+  ri_window_hours: 24.0
+  ri_threshold_kt: 30.0
+  constant_channel_policy: unavailable
+  target_standardisation: train_vmax_mean_std
+model:
+  encoder: densenet121
+  encoder_widths:          # unused by densenet121; kept at the default so the field still round-trips
+  - 16
+  - 32
+  - 64
+  - 64
+  densenet_pretrained: true       # DenseNet121_Weights.IMAGENET1K_V1, Option A stem adaptation
+  densenet_stage: A               # 'A' = frozen backbone; 'B' = unfreeze denseblock4 (not started here)
+  densenet_memory_efficient: false
+  latent_dim: 64
+  quality_dim: 16
+  quality_conv_widths:
+  - 8
+  - 16
+  hidden_dim: 64
+  mlp_hidden: 64
+  use_age: false
+  consistency: cosine
+  consistency_proj_dim: 32
+  disagreement_weights: learned_softmax
+  reliability_form: scalar_sigmoid
+  reliability_star_head: separate
+  fusion: normalized
+  weight_activation: softplus
+  reconstruction: true
+  reconstruction_min_observed: 1
+  temporal: gru
+  temporal_dt_input: false
+  context_for_R_F_G: h_prev
+  uncertainty: true
+  track_head: false
+loss:
+  lambda_intensity: 1.0
+  lambda_ri: 1.0
+  lambda_latent: 0.05
+  lambda_consistency: 1.0
+  lambda_reliability: 1.0
+  lambda_uncertainty: 1.0
+  intensity_kind: l1
+  ri_kind: bce
+  latent_detach_target: true
+  consistency_form: clean_agreement_plus_degraded_margin
+  consistency_margin: 0.5
+  consistency_degraded_weight: 1.0
+  reliability_kind: bce
+  uncertainty_form: gaussian_nll
+  logvar_clamp: 10.0
+  supervised_passes:
+  - clean
+  - degraded
+  supervise_steps: all
+degradation:
+  p_degrade: 0.5
+  max_modalities_per_sample: 1
+  op_weights:
+    remove: 1.0
+    mask_region: 1.0
+    noise: 1.0
+    contamination: 1.0
+    blur: 1.0
+    time_shift: 1.0
+    drop_frames: 1.0
+    invert: 1.0
+  severity_min: 0.2
+  severity_max: 1.0
+  noise_sigma: 1.0
+  contamination_amplitude: 3.0
+  contamination_radius_frac: 0.125
+  mask_max_frac: 0.5
+  blur_max_factor: 8
+  time_shift_max_steps: 4
+  drop_frames_max_frac: 0.5
+pseudo_label:
+  error_measure: prediction_shift
+  error_scale: 1.0
+  disagreement_scale: 1.0
+  mapping: exp
+  clean_target: 1.0
+  label_undegraded: true

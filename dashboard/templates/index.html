@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>North Indian Ocean Cyclone ML</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+  <main class="layout">
+    <aside class="sidebar">
+      <h2>Current cyclone state</h2>
+      <form id="prediction-form">
+        <label>Latitude<input name="latitude" type="number" min="-90" max="90" value="15" step="0.01"></label>
+        <label>Longitude<input name="longitude" type="number" min="-180" max="180" value="80" step="0.01"></label>
+        <label>Wind speed (kt)<input name="wind_kt" type="number" min="0" max="200" value="35" step="0.01"></label>
+        <label>Pressure (hPa)<input name="pressure_hpa" type="number" min="850" max="1100" value="990" step="0.01"></label>
+        <label>Wind change over 6h (kt)<input name="wind_change_6h" type="number" value="0" step="0.01"></label>
+        <label>Pressure change over 6h (hPa)<input name="pressure_change_6h" type="number" value="0" step="0.01"></label>
+        <label>Translation speed (kt)<input name="translation_speed_kt" type="number" min="0" max="100" value="8" step="0.01"></label>
+        <label>Movement direction (degrees)<input name="movement_direction_deg" type="number" min="0" max="360" value="90" step="0.01"></label>
+        <label>Forecast horizon<select name="horizon"><option>6</option><option selected>12</option><option>24</option></select></label>
+        <label>Intensity model<select name="model_name"><option>random_forest</option><option>gradient_boosting</option><option>linear_regression</option></select></label>
+        <button type="submit">Run predictions</button>
+      </form>
+      <p id="dataset-summary" class="muted">Loading dataset...</p>
+    </aside>
+    <section class="content">
+      <h1>North Indian Ocean Cyclone ML</h1>
+      <p class="subtitle">IBTrACS-based models trained on 2010 onward data</p>
+      <div id="error" class="error hidden"></div>
+      <div class="cards">
+        <div class="card"><span>Predicted wind</span><strong id="wind-result">--</strong></div>
+        <div class="card"><span>Predicted category</span><strong id="category-result">--</strong></div>
+        <div class="card"><span>Predicted position (12h)</span><strong id="position-result">--</strong></div>
+      </div>
+      <div class="notice">These predictions are research baselines and should not be treated as operational forecasts.</div>
+      <h2>Initial and predicted position</h2>
+      <div id="prediction-map" class="map"></div>
+      <div class="legend"><span><i class="dot initial"></i> Initial position</span><span><i class="dot predicted"></i> Predicted position (12h)</span></div>
+      <h2>Historical explorer</h2>
+      <select id="storm-select"></select>
+      <div id="history-map" class="map"></div>
+      <div id="history-table"></div>
+      <h2>Saved model performance</h2>
+      <pre id="metrics">Loading metrics...</pre>
+    </section>
+  </main>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

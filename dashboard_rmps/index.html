@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RMPS &mdash; Reliability-Aware Multimodal Cyclone Intensity Prediction</title>
+<link rel="stylesheet" href="css/styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="app" id="app">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">RMPS</div>
+      <div class="brand-text">
+        <div class="brand-title">RMPS Showcase</div>
+        <div class="brand-sub">Capstone Dashboard</div>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-section="overview"><span class="nav-num">01</span>Project Overview</button>
+      <button class="nav-item" data-section="performance"><span class="nav-num">02</span>Model Performance</button>
+      <button class="nav-item" data-section="predictions"><span class="nav-num">03</span>Prediction Showcase</button>
+      <button class="nav-item" data-section="reliability"><span class="nav-num">04</span>Reliability &amp; Robustness</button>
+      <button class="nav-item" data-section="training"><span class="nav-num">05</span>Training Analytics</button>
+      <button class="nav-item" data-section="methodology"><span class="nav-num">06</span>Dataset &amp; Methodology</button>
+      <button class="nav-item" data-section="limitations"><span class="nav-num">07</span>Limitations &amp; Future Work</button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="model-selector-label">Active model</div>
+      <div class="model-selector" id="model-selector">
+        <button class="model-pill active" data-model="all">All models</button>
+        <button class="model-pill" data-model="smallcnn">SmallCNN</button>
+        <button class="model-pill" data-model="densenet_v1">DenseNet v1</button>
+        <button class="model-pill" data-model="densenet_v2">DenseNet v2</button>
+      </div>
+      <button class="present-btn" id="present-toggle">&#9654; Presentation mode</button>
+    </div>
+  </aside>
+
+  <main class="content" id="content">
+    <header class="topbar">
+      <div class="topbar-crumb" id="topbar-crumb">Project Overview</div>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="prev-section" title="Previous section">&larr;</button>
+        <button class="icon-btn" id="next-section" title="Next section">&rarr;</button>
+        <button class="icon-btn exit-present" id="exit-present" title="Exit presentation mode">&#10005;</button>
+      </div>
+    </header>
+
+    <div class="sections" id="sections">
+      <section class="panel active" id="section-overview"></section>
+      <section class="panel" id="section-performance"></section>
+      <section class="panel" id="section-predictions"></section>
+      <section class="panel" id="section-reliability"></section>
+      <section class="panel" id="section-training"></section>
+      <section class="panel" id="section-methodology"></section>
+      <section class="panel" id="section-limitations"></section>
+    </div>
+  </main>
+</div>
+
+<script src="js/charts.js"></script>
+<script src="js/sections.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

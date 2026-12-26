@@ -1,0 +1,134 @@
+{
+  "modalities": {
+    "source_file": "docs/RMPS_IMPLEMENTATION_NOTES.md",
+    "rows": [
+      {
+        "slot": "IR",
+        "tensor_index": 0,
+        "channel": "TCIR ch 0, IR1",
+        "note": "Verified, physically consistent."
+      },
+      {
+        "slot": "WV",
+        "tensor_index": 1,
+        "channel": "TCIR ch 1, WV",
+        "note": "Verified, physically consistent."
+      },
+      {
+        "slot": "Satellite observation",
+        "tensor_index": 2,
+        "channel": "TCIR ch 2, VIS",
+        "note": "A satellite observation, NOT environmental data. Missing or constant at night."
+      },
+      {
+        "slot": "Microwave",
+        "tensor_index": 3,
+        "channel": "TCIR ch 3, PMW rain rate",
+        "note": "A blended PMW+IR rain-rate product, NOT raw microwave brightness temperature."
+      },
+      {
+        "slot": "SST / atmospheric / environmental fields",
+        "tensor_index": null,
+        "channel": "Absent",
+        "note": "Not fabricated -- no tensor is produced. The physical-consistency embodiment of the patent cannot be implemented without it."
+      }
+    ]
+  },
+  "dataset_split": {
+    "source_file": "docs/NIO_EVALUATION_SPLIT.md",
+    "rule": "Storm-disjoint, chronological. Each storm assigned by first-observation year to exactly one partition.",
+    "table": [
+      {
+        "partition": "Train",
+        "seasons": "2003-2012",
+        "storms": 54,
+        "frames": 2194,
+        "ri_positives": 93
+      },
+      {
+        "partition": "Validation",
+        "seasons": "2013-2014",
+        "storms": 11,
+        "frames": 577,
+        "ri_positives": 29
+      },
+      {
+        "partition": "Test",
+        "seasons": "2015-2016",
+        "storms": 10,
+        "frames": 434,
+        "ri_positives": 17
+      }
+    ],
+    "caveats": [
+      "The test set is small: 10 storms in 2 seasons. One storm can move the metrics noticeably.",
+      "The Arabian Sea test set is 6 storms; results carry wide uncertainty.",
+      "The Bay of Bengal test set has 0 of 154 labelled frames with an RI event -- RI detection cannot be measured there, only false-alarm rate.",
+      "Only 17 RI positives exist in the test set, all in the Arabian Sea -- RI skill scores are indicative, not conclusive.",
+      "VIS (ch2) is unavailable or constant in 728/2194 train, 139/577 validation, and 83/434 test frames. Missing VIS is never imputed, only masked.",
+      "The RI threshold of 30 kt in 24h is a draft choice, not a meteorological standard."
+    ]
+  },
+  "patent_compliance_gaps": {
+    "source_file": "docs/TCIR_IO_PATENT_COMPATIBILITY.md",
+    "summary": "The patent specifies 128x128x4 inputs: IR, WV, Microwave, and a satellite/environmental observation. This dataset covers IR and WV directly; the \"Microwave\" slot is served by a derived PMW rain-rate proxy (not raw brightness temperature), and the \"satellite/environmental\" slot is served by VIS (a satellite observation, not an environmental/SST field). No SST or atmospheric/environmental field exists in this dataset. This is a disclosed limitation, not patent compliance."
+  },
+  "architecture": {
+    "source_file": "docs/RMPS_IMPLEMENTATION_NOTES.md",
+    "stages": [
+      {
+        "n": 1,
+        "name": "Encoding",
+        "formula": "z_m = E_m(x_m)",
+        "note": "One encoder per modality (SmallCNN or DenseNet-121), run in parallel."
+      },
+      {
+        "n": 2,
+        "name": "Quality",
+        "formula": "q_m = Q_m(x_m, a_m)",
+        "note": "Conv branch + coverage/status/valid-fraction statistics. Observation age term is off (no per-modality age in this data)."
+      },
+      {
+        "n": 3,
+        "name": "Consistency",
+        "formula": "c_ij = C(z_i,z_j), d_i = \u03a3 \u03b1_ij d_ij",
+        "note": "Cosine similarity on projected latents; learned softmax weighting over observed partners."
+      },
+      {
+        "n": 4,
+        "name": "Reliability",
+        "formula": "r_m = R(z_m, q_m, d_m, h_t)",
+        "note": "MLP -> sigmoid scalar in [0,1] per modality."
+      },
+      {
+        "n": 5,
+        "name": "Fusion weights",
+        "formula": "w_m = F(z_m, r_m, d_m, h_t)",
+        "note": "MLP -> softplus; unusable modalities get weight 0."
+      },
+      {
+        "n": 6,
+        "name": "Fused representation",
+        "formula": "z_F = \u03a3 \u0175_m z_m",
+        "note": "Normalized fusion of per-modality latents."
+      },
+      {
+        "n": 7,
+        "name": "Latent reconstruction",
+        "formula": "\u1e91_m = G_m({z_j}_{j\u2260m}, h, q)",
+        "note": "Used only when a modality is missing and at least one other is observed. Never zero-fills."
+      },
+      {
+        "n": 8,
+        "name": "Temporal state + prediction",
+        "formula": "h_t = T(z_F,t, h_{t-1})",
+        "note": "GRU cell. Heads give standardised Vmax at t and t+24h, log-variance for each, and an RI logit."
+      }
+    ]
+  },
+  "lambda_latent_ablation": {
+    "source_file": "docs/DENSENET121_V2_POST_TRAINING_AUDIT.md, configs/rmps_densenet121_v2.yaml",
+    "summary": "v2 changes exactly one hyperparameter from v1: loss.lambda_latent 1.0 -> 0.05 (latent-reconstruction loss weight reduced). This reduces the emphasis on latent reconstruction fidelity relative to the other 5 loss terms.",
+    "effect": "v2 improves current-intensity MAE/RMSE/R\u00b2 over v1, but regresses on +24h forecasting R\u00b2, RI classification ROC-AUC, and PMW noise/invert stress robustness relative to v1. Neither version is universally better."
+  }
+}

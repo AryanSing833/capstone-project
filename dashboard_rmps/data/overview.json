@@ -1,0 +1,17 @@
+{
+  "title": "RMPS: Reliability-Aware Multimodal System for Tropical Cyclone Intensity Prediction",
+  "subtitle": "North Indian Ocean basin \u00b7 IR / WV / VIS / PMW multimodal fusion \u00b7 BTech capstone project",
+  "problem_statement": "Tropical cyclone intensity estimation from satellite imagery must tolerate missing or degraded sensor channels in real deployments. RMPS fuses four image modalities per frame, learns a per-modality reliability score, and reweights fusion accordingly, rather than assuming every channel is always clean and available.",
+  "objectives": [
+    "Predict current cyclone intensity (Vmax, knots) from the last 8 timesteps of multimodal imagery.",
+    "Forecast intensity 24 hours ahead from the same inputs.",
+    "Classify rapid intensification (RI) risk over the next 24 hours.",
+    "Estimate per-modality reliability and reweight fusion under missing/degraded/noisy input, instead of failing silently."
+  ],
+  "modalities_short": [
+    "IR",
+    "WV",
+    "VIS",
+    "PMW"
+  ]
+}

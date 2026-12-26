@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cyclone Prediction Lab</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+<header>
+  <div class="eyebrow">NORTH INDIAN OCEAN · RESEARCH PROTOTYPE</div>
+  <h1>Cyclone Prediction Lab</h1>
+  <p class="subtitle">Try the saved tabular baseline with numerical values or RMPS with an eight-frame satellite image sequence.</p>
+</header>
+
+<main>
+  <section class="card model-card">
+    <div>
+      <h2>RMPS checkpoint</h2>
+      <p class="note">Used for held-out samples and custom image sequences.</p>
+    </div>
+    <label for="model-select" class="model-select-label">Checkpoint</label>
+    <select id="model-select" aria-label="RMPS checkpoint"></select>
+    <p id="model-note" class="note"></p>
+  </section>
+
+  <section class="card input-card">
+    <div class="section-heading">
+      <div><div class="eyebrow">PREDICTION INPUT</div><h2>Choose how to test</h2></div>
+      <span class="badge">Saved models · no training</span>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Prediction input type">
+      <button class="tab-btn active" type="button" data-tab="numeric" role="tab" aria-selected="true">Numerical values</button>
+      <button class="tab-btn" type="button" data-tab="upload" role="tab" aria-selected="false">Image sequence</button>
+      <button class="tab-btn" type="button" data-tab="test-sample" role="tab" aria-selected="false">Held-out sample</button>
+    </div>
+
+    <div id="tab-numeric" class="tab-panel active" role="tabpanel">
+      <div class="panel-intro">
+        <h3>Enter the current storm state</h3>
+        <p>These eight values go to the separate saved tabular baseline. The requested intensity horizon is 6, 12 or 24 hours; the position output is always a 12-hour baseline prediction.</p>
+      </div>
+      <form id="numeric-form">
+        <div class="field-grid">
+          <label>Latitude <span>degrees</span><input name="latitude" type="number" min="-90" max="90" value="15" step="0.01" required></label>
+          <label>Longitude <span>degrees</span><input name="longitude" type="number" min="-180" max="180" value="80" step="0.01" required></label>
+          <label>Wind speed <span>kt</span><input name="wind_kt" type="number" min="0" max="250" value="35" step="0.1" required></label>
+          <label>Pressure <span>hPa</span><input name="pressure_hpa" type="number" min="800" max="1100" value="990" step="0.1" required></label>
+          <label>Wind change over 6h <span>kt</span><input name="wind_change_6h" type="number" value="0" step="0.1" required></label>
+          <label>Pressure change over 6h <span>hPa</span><input name="pressure_change_6h" type="number" value="0" step="0.1" required></label>
+          <label>Translation speed <span>kt</span><input name="translation_speed_kt" type="number" min="0" max="150" value="8" step="0.1" required></label>
+          <label>Movement direction <span>degrees</span><input name="movement_direction_deg" type="number" min="0" max="360" value="90" step="0.1" required></label>
+          <label>Intensity horizon<select name="horizon"><option value="6">6 hours</option><option value="12" selected>12 hours</option><option value="24">24 hours</option></select></label>
+          <label>Intensity model<select name="model_name"><option value="random_forest">Random forest</option><option value="gradient_boosting">Gradient boosting</option><option value="linear_regression">Linear regression</option></select></label>
+        </div>
+        <button id="run-numeric" type="submit" class="primary-button">Predict from numerical values <span aria-hidden="true">→</span></button>
+      </form>
+      <div id="numeric-error" class="error hidden" role="alert"></div>
+      <div id="numeric-result" class="numeric-result hidden" aria-live="polite">
+        <div class="result-heading"><div><div class="eyebrow">TABULAR BASELINE</div><h3>Prediction</h3></div><span id="numeric-model-label" class="badge"></span></div>
+        <div class="result-grid">
+          <div class="stat"><span class="stat-label">Forecast wind</span><span class="stat-value" id="numeric-wind">—</span></div>
+          <div class="stat"><span class="stat-label">Predicted category</span><span class="stat-value" id="numeric-category">—</span></div>
+          <div class="stat"><span class="stat-label">Predicted position · +12h</span><span class="stat-value" id="numeric-position">—</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-upload" class="tab-panel" role="tabpanel" hidden>
+      <div class="panel-intro">
+        <h3>Upload an RMPS image sequence</h3>
+        <p>RMPS expects eight time-ordered frames, each with four channels: IR, WV, VIS and PMW rain rate. A normal JPEG/PNG photo is not a valid RMPS input.</p>
+      </div>
+      <div class="format-note">
+        <strong>Required file:</strong> one <code>.npz</code> archive containing <code>images</code>, <code>valid_mask</code>, <code>channel_status</code>, and <code>valid_fraction_201</code> arrays in the documented format.
+        <a href="/UPLOAD_FORMAT.md" target="_blank" rel="noopener">View upload format</a>
+      </div>
+      <label for="upload-file">Sequence file (.npz)</label>
+      <input type="file" id="upload-file" accept=".npz,application/octet-stream">
+      <div id="upload-file-info" class="file-info">Choose a sequence file to see its name and size.</div>
+      <button id="run-upload" type="button" class="primary-button">Predict from image sequence <span aria-hidden="true">→</span></button>
+      <div id="upload-error" class="error hidden" role="alert"></div>
+    </div>
+
+    <div id="tab-test-sample" class="tab-panel" role="tabpanel" hidden>
+      <div class="panel-intro">
+        <h3>Run a saved NIO sequence</h3>
+        <p>Compare the selected model’s prediction with the recorded target, then optionally stress-test a held-out sequence.</p>
+      </div>
+      <div class="sample-grid">
+        <label>Data split<select id="split-select"><option value="test">Test</option><option value="validation">Validation</option></select></label>
+        <label>Eight-frame sample<select id="sample-select"></select></label>
+      </div>
+      <button id="run-test-sample" type="button" class="primary-button">Run held-out prediction <span aria-hidden="true">→</span></button>
+      <div id="sample-error" class="error hidden" role="alert"></div>
+    </div>
+  </section>
+
+  <section class="card" id="result-card" hidden>
+    <div class="section-heading"><div><div class="eyebrow">RMPS IMAGE MODEL</div><h2>Prediction</h2></div><span class="badge">Last frame of sequence</span></div>
+    <div id="result-warnings" class="warning-box" hidden></div>
+    <div class="result-grid">
+      <div class="stat"><span class="stat-label">Current V<sub>max</sub></span><span class="stat-value" id="stat-now">—</span></div>
+      <div class="stat"><span class="stat-label">V<sub>max</sub> · +24h</span><span class="stat-value" id="stat-24h">—</span></div>
+      <div class="stat"><span class="stat-label">RI probability · next 24h</span><span class="stat-value" id="stat-ri">—</span></div>
+      <div class="stat" id="ground-truth-stat" hidden><span class="stat-label">Ground truth · now / +24h</span><span class="stat-value" id="stat-gt">—</span></div>
+    </div>
+    <h3 class="table-title">Modality diagnostics · last frame</h3>
+    <div class="table-wrap"><table id="modality-table"><thead><tr><th>Channel</th><th>Observed</th><th>Reconstructed</th><th>Reliability</th><th>Fusion share</th></tr></thead><tbody></tbody></table></div>
+    <p class="note" id="fused-ok-note"></p>
+  </section>
+
+  <section class="card" id="robustness-card" hidden>
+    <div class="section-heading"><div><div class="eyebrow">OPTIONAL CHECK</div><h2>Robustness comparison</h2></div></div>
+    <p class="note">Applies the selected synthetic degradation to the last held-out sample that was run.</p>
+    <div class="sample-grid">
+      <label>Degradation operation<select id="degrade-op"></select></label>
+      <label>Channel<select id="degrade-modality"></select></label>
+    </div>
+    <button id="run-degrade" type="button" class="secondary-button">Compare clean and degraded</button>
+    <div id="degrade-error" class="error hidden" role="alert"></div>
+    <div id="degrade-result" class="table-wrap"></div>
+  </section>
+
+  <section class="limitations">
+    <span class="eyebrow">INPUT AND MODEL NOTES</span>
+    <ul>
+      <li>Numerical inputs use separate saved scikit-learn baselines. They are not inputs to the RMPS neural network.</li>
+      <li>RMPS requires a sequence of four-channel satellite products; SST and atmospheric/environmental fields are not included.</li>
+      <li>The RI output is a model score, not a calibrated operational probability. Use all predictions as research demonstrations.</li>
+      <li>The trained RMPS checkpoints predict current intensity, +24h intensity, and RI risk; they do not predict storm track.</li>
+    </ul>
+  </section>
+</main>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
